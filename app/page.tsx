@@ -1,74 +1,91 @@
-export default function Home() {
-  "use client";
+"use client";
 
-  import { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 
-  export default function SecurityDashboard() {
-    const [distance, setDistance] = useState<number | null>(null);
-    const [isAlarmActive, setIsAlarmActive] = useState<boolean>(false);
-    const [isConnected, setIsConnected] = useState<boolean>(false);
+export default function SecurityDashboard() {
+  const [distance, setDistance] = useState<number | null>(null);
+  const [isAlarmActive, setIsAlarmActive] = useState<boolean>(false);
+  const [isConnected, setIsConnected] = useState<boolean>(false);
 
-    // Replace with the IP address printed in your ESP32 Serial Monitor
-    const ESP32_URL = "http://192.168.1.50/status";
+  const API_URL = "/api/intrusion";
 
-    useEffect(() => {
-      const fetchStatus = async () => {
-        try {
-          const response = await fetch(ESP32_URL);
-          if (!response.ok) throw new Error("Network response was not ok");
+  useEffect(() => {
+    const fetchStatus = async () => {
+      try {
+        const response = await fetch(API_URL);
+        if (!response.ok) throw new Error("Network response was not ok");
 
-          const data = await response.json();
+        const data = await response.json();
 
-          setDistance(data.distance);
-          setIsAlarmActive(data.alarm);
-          setIsConnected(true);
-        } catch (error) {
-          console.error("Failed to connect to ESP32:", error);
-          setIsConnected(false);
-        }
-      };
+        setDistance(data.distance);
+        setIsAlarmActive(data.alarm);
+        setIsConnected(true);
+      } catch (error) {
+        console.error("Failed to connect to API:", error);
+        setIsConnected(false);
+      }
+    };
 
-      // Fetch immediately on load
-      fetchStatus();
+    fetchStatus();
 
-      // Set up polling every 2 seconds (2000 milliseconds)
-      const intervalId = setInterval(fetchStatus, 2000);
+    // Set up polling every 2 seconds (2000 milliseconds)
+    const intervalId = setInterval(fetchStatus, 2000);
 
-      // Cleanup interval on component unmount
-      return () => clearInterval(intervalId);
-    }, []);
+    // Cleanup interval on component unmount
+    return () => clearInterval(intervalId);
+  }, []);
 
-    return (
-      <div className={`min-h-screen flex flex-col items-center justify-center transition-colors duration-500 ${isAlarmActive ? "bg-red-900" : "bg-gray-900"} text-white p-6`}>
-
-        <div className="max-w-md w-full bg-gray-800 rounded-2xl shadow-2xl p-8 border border-gray-700 text-center">
-          <h1 className="text-3xl font-bold mb-2">Security Node</h1>
-
-          {/* Connection Status Badge */}
-          <div className="flex justify-center items-center gap-2 mb-8">
-            <div className={`w-3 h-3 rounded-full ${isConnected ? "bg-green-500 animate-pulse" : "bg-red-500"}`}></div>
-            <span className="text-sm text-gray-400">
-              {isConnected ? "Connected via LAN" : "Disconnected"}
+  return (
+    <div
+      className={`min-h-screen flex flex-col items-center justify-center transition-colors duration-1000 ease-in-out font-sans
+      ${isAlarmActive ? "bg-red-950" : "bg-neutral-950"} text-neutral-100 p-6`}
+    >
+      <div
+        className={`relative w-full max-w-sm rounded-3xl p-10 transition-all duration-700 ease-in-out
+          ${isAlarmActive
+            ? "bg-red-900/20 border border-red-500/30 shadow-[0_0_60px_-15px_rgba(239,68,68,0.3)]"
+            : "bg-neutral-900/40 border border-neutral-800/50 shadow-2xl backdrop-blur-xl"
+          }`}
+      >
+        {/* Header */}
+        <div className="flex justify-between items-center mb-12">
+          <h1 className="text-sm font-medium tracking-widest uppercase text-neutral-400">Node 01</h1>
+          <div className="flex items-center gap-2">
+            <span className="relative flex h-2.5 w-2.5">
+              {isConnected && (
+                <span className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${isAlarmActive ? "bg-red-400" : "bg-emerald-400"}`}></span>
+              )}
+              <span className={`relative inline-flex rounded-full h-2.5 w-2.5 ${isConnected ? (isAlarmActive ? "bg-red-500" : "bg-emerald-500") : "bg-neutral-600"}`}></span>
             </span>
-          </div>
-
-          {/* Distance Display */}
-          <div className="mb-8">
-            <p className="text-gray-400 text-lg mb-1">Current Distance</p>
-            <p className="text-6xl font-mono font-bold">
-              {distance !== null ? `${distance}cm` : "--"}
-            </p>
-          </div>
-
-          {/* Alarm Status Display */}
-          <div className={`p-4 rounded-xl border-2 transition-all ${isAlarmActive ? "border-red-500 bg-red-500/20 text-red-400" : "border-green-500 bg-green-500/20 text-green-400"}`}>
-            <h2 className="text-2xl font-bold tracking-widest uppercase">
-              {isAlarmActive ? "INTRUSION DETECTED" : "SYSTEM SECURE"}
-            </h2>
+            <span className="text-xs font-medium text-neutral-500">
+              {isConnected ? "LIVE" : "OFFLINE"}
+            </span>
           </div>
         </div>
 
+        {/* Main Value */}
+        <div className="flex flex-col items-center justify-center py-8">
+          <div className="relative">
+            <span className={`text-8xl font-light tracking-tighter tabular-nums transition-colors duration-500 ${isAlarmActive ? "text-red-100" : "text-white"}`}>
+              {distance !== null ? distance : "--"}
+            </span>
+            {distance !== null && (
+              <span className="absolute -right-8 bottom-3 text-xl text-neutral-500 font-light">cm</span>
+            )}
+          </div>
+          <p className="text-sm text-neutral-500 mt-6 tracking-wide uppercase">Distance</p>
+        </div>
+
+        {/* Status Indicator */}
+        <div className="mt-8 pt-6 border-t border-neutral-800/50">
+          <div className="flex items-center justify-between">
+            <span className="text-sm text-neutral-400">System Status</span>
+            <span className={`text-sm font-medium tracking-wide ${isAlarmActive ? "text-red-400" : "text-emerald-400"}`}>
+              {isAlarmActive ? "BREACHED" : "SECURE"}
+            </span>
+          </div>
+        </div>
       </div>
-    );
-  }
+    </div>
+  );
 }
